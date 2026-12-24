@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תחום תכנון מנחל - שקמה בשור</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/leaflet.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--g:#2F5D50;--g2:#25493F;--o:#D9822B;--bg:#F6F1E7;--ink:#2A241C;--mut:#6E6356;--ln:#E3D9C6}
+html,body{height:100%;margin:0}
+body{font:15px/1.5 Heebo,system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+header{background:var(--g);color:#F6F1E7;display:flex;align-items:center;gap:12px;padding:8px 14px}
+header img{height:34px;background:#fff;border-radius:6px;padding:2px}
+header b{font-size:18px}header small{color:#C9DCD3;display:block;font-size:12.5px}
+header .sp{flex:1}
+#srch{width:min(260px,40vw);border:0;border-radius:8px;padding:8px 10px;font:inherit}
+#srchres{position:absolute;top:52px;left:14px;z-index:2000;background:#fff;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.2);max-height:320px;overflow:auto;min-width:240px}
+#srchres button{display:block;width:100%;text-align:right;border:0;background:none;padding:8px 12px;font:inherit;cursor:pointer}#srchres button:hover{background:#F1E8D8}
+main{flex:1;display:flex;min-height:0}
+aside{width:340px;flex:none;background:#fff;border-left:1px solid var(--ln);overflow:auto;padding:14px 16px 30px}
+#map{flex:1;background:#1d2a25}
+h2{font-size:15px;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+h2 i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--g);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.modes button,.btn,.btn2{font:inherit;border-radius:9px;cursor:pointer;min-height:40px}
+.modes button{border:1px solid var(--ln);background:#FBF8F2;font-size:13.5px;padding:6px 4px;line-height:1.25}
+.modes button.on{background:var(--g);border-color:var(--g);color:#fff}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0;background:#FBF8F2;border-radius:8px;padding:8px 10px}
+.hint.go{background:#FCEFD9;color:#7A4A10}
+#sel{margin-top:10px}
+.it{display:flex;gap:8px;align-items:center;border-bottom:1px solid #EFE7DA;padding:6px 0;font-size:14px}
+.it b{flex:1;font-weight:500}.it span{color:var(--mut);font-size:13px;white-space:nowrap}
+.it button{border:0;background:none;color:#A3211A;cursor:pointer;font-size:16px;width:30px;height:30px;border-radius:6px}.it button:hover{background:#FBE5E3}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+label{font-size:13.5px;color:var(--mut)}
+input[type=number],input[type=text],select{font:inherit;font-size:15px;border:1px solid #D8CBB4;border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink)}
+input[type=number]{width:90px}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink);margin:4px 0}
+.btn{border:0;background:var(--g);color:#fff;font-weight:500;padding:0 14px;width:100%;margin-top:8px}
+.btn:hover{background:var(--g2)}.btn:disabled{opacity:.45;cursor:default}
+.btn.o{background:var(--o);color:#2A241C}
+.btn2{border:1px solid var(--ln);background:#fff;padding:0 12px;font-size:14px}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.stat div{background:#FBF8F2;border-radius:8px;padding:6px 10px}.stat small{display:block;color:var(--mut);font-size:12px}.stat b{font-size:17px}
+.cap{font-size:12.5px;color:var(--mut);margin-top:6px}
+#msg{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2A241C;color:#fff;padding:10px 18px;border-radius:10px;z-index:3000;font-size:14px;display:none;max-width:90vw}
+#busy{position:fixed;inset:0;background:rgba(20,30,25,.45);z-index:2500;display:none;align-items:center;justify-content:center}
+#busy div{background:#fff;border-radius:14px;padding:18px 26px;font-size:16px;min-width:260px;text-align:center}
+.coord{position:absolute;bottom:6px;left:6px;z-index:800;background:rgba(255,255,255,.85);font-size:12px;padding:2px 8px;border-radius:6px;direction:ltr}
+.plbl{background:none;border:0;color:#fff;font:600 12.5px Heebo,sans-serif;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
+.leaflet-container{font-family:Heebo,sans-serif}
+.zhint{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:800;background:rgba(42,36,28,.85);color:#fff;font-size:13.5px;padding:6px 14px;border-radius:999px}
+details{margin-top:6px}summary{cursor:pointer;font-size:14px;color:var(--g)}
+@media(max-width:800px){main{flex-direction:column-reverse}aside{width:100%;max-height:48vh}.coord{right:6px}}
+</style>
+</head>
+<body>
+<header>
+ <img src="logo.png" alt="">
+ <div><b>תחום תכנון מנחל</b><small>רשות ניקוז ונחלים שקמה בשור · בחירת מקטע, באפר, SHP / DXF / תרשים סביבה</small></div>
+ <div class="sp"></div>
+ <input id="srch" type="search" placeholder="חיפוש נחל או יישוב…" autocomplete="off">
+</header>
+<div id="srchres" hidden></div>
+<main>
+<aside>
+ <h2><i>1</i>בחירת מקטע נחל</h2>
+ <div class="modes">
+  <button id="mPath" class="on">בין שתי נקודות</button>
+  <button id="mSeg">קטע בודד</button>
+  <button id="mDraw">ציור ידני</button>
+ </div>
+ <div class="hint" id="hint"></div>
+ <div id="sel"></div>
+ <div class="row" style="margin-top:6px"><button class="btn2" id="undo">ביטול אחרון</button><button class="btn2" id="clear">ניקוי הכל</button></div>
+
+ <h2><i>2</i>באפר</h2>
+ <div class="row">
+  <label for="buf">רוחב מכל צד (מ')</label><input id="buf" type="number" min="1" step="1" value="50">
+ </div>
+ <label class="chk"><input type="checkbox" id="flat" checked>קצוות ישרים (בלי עיגול בקצה המקטע)</label>
+ <label class="chk"><input type="checkbox" id="holes" checked>למלא חורים בתוך התחום</label>
+ <div class="stat"><div><small>שטח</small><b id="sArea">-</b></div><div><small>אורך ציר</small><b id="sLen">-</b></div></div>
+
+ <h2><i>3</i>פרטי התכנית</h2>
+ <div class="fld"><label for="pname">שם התחום (לשם הקובץ ולכותרת)</label><input id="pname" type="text" value="תחום תכנון נחל"></div>
+
+ <h2><i>4</i>הפקה</h2>
+ <button class="btn" id="eShp" disabled>הורדת SHP (פוליגון בלבד, ITM)</button>
+ <button class="btn" id="eDxf" disabled>הורדת DXF לאוטוקאד (שכבת GVUL)</button>
+ <div class="cap">DWG לא נוצר בדפדפן. DXF נפתח ישירות באוטוקאד ומשם Save As ל-DWG.</div>
+ <div class="fld" style="margin-top:12px"><label>תרשים סביבה PDF</label>
+  <div class="row">
+   <select id="paper"><option value="a3">A3 לרוחב</option><option value="a4">A4 לרוחב</option></select>
+   <select id="scale"><option value="0">קנ"מ אוטומטי</option><option>2500</option><option>5000</option><option>10000</option><option>25000</option><option>50000</option></select>
+  </div>
+ </div>
+ <label class="chk"><input type="checkbox" id="lStr" checked>שכבת הנחלים ושמות נחלים</label>
+ <label class="chk"><input type="checkbox" id="lPl" checked>מפעלי ניקוז מוכרזים</label>
+ <label class="chk"><input type="checkbox" id="lTown" checked>יישובים</label>
+ <label class="chk"><input type="checkbox" id="lRoad" checked>כבישים ומספרי כבישים</label>
+ <details><summary>הוספת שכבת קווים כחולים מקובץ</summary>
+  <div class="cap">קובץ SHP דחוס (zip) או GeoJSON ב-ITM או WGS84. מופיע בתרשים בלבד.</div>
+  <input type="file" id="plFile" accept=".zip,.geojson,.json" style="margin-top:6px;font-size:13px">
+  <div id="plInfo" class="cap"></div>
+ </details>
+ <button class="btn o" id="ePdf" disabled>הפקת תרשים סביבה PDF</button>
+</aside>
+<div id="map"></div>
+</main>
+<div class="coord" id="coord"></div>
+<div id="msg"></div>
+<div id="busy"><div id="busyt">עובד…</div></div>
+
+<script src="lib/leaflet.js"></script>
+<script src="lib/proj4.js"></script>
+<script src="lib/jsts.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script>
+{
+'use strict';
+const $=id=>document.getElementById(id);
+proj4.defs('ITM','+proj=tmerc +lat_0=31.7343936111111 +lon_0=35.2045169444444 +k=1.0000067 +x_0=219529.584 +y_0=626907.39 +ellps=GRS80 +towgs84=-24.0024,-17.1032,-17.8444,-0.33077,-1.85269,1.66969,5.4248 +units=m +no_defs');
+const toLL=(x,y)=>{const p=proj4('ITM','WGS84',[x,y]);return [p[1],p[0]]};
+const toITM=(lat,lng)=>proj4('WGS84','ITM',[lng,lat]);
+const PRJ='PROJCS["Israel_TM_Grid",GEOGCS["GCS_Israel",DATUM["D_Israel",SPHEROID["GRS_1980",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.017453292519943295]],PROJECTION["Transverse_Mercator"],PARAMETER["False_Easting",219529.584],PARAMETER["False_Northing",626907.39],PARAMETER["Central_Meridian",35.20451694444445],PARAMETER["Scale_Factor",1.0000067],PARAMETER["Latitude_Of_Origin",31.734393611111113],UNIT["Meter",1.0]]';
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+
+let IDX=null,BASE=null,PLANS=[];
+const TILES=new Map();      // key -> {segs:[], lay, state}
+const SEGS=[];              // {id,t,n,c:[x,y..],len,a,b,tile}
+const ADJ=new Map();        // nodeKey -> [{s,end}]
+let mode='path',pending=null,drawPts=[],SEL=[],RESULT=null;
+
+function msg(t,ms=3500){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',ms)}
+function busy(t){$('busy').style.display=t?'flex':'none';if(t)$('busyt').textContent=t}
+const fmt=(n,d=0)=>n.toLocaleString('he-IL',{maximumFractionDigits:d,minimumFractionDigits:d});
+const store={get(k,d){try{const v=localStorage.getItem('nb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('nb_'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- map ---------- */
+const map=L.map('map',{zoomControl:true,preferCanvas:true,maxZoom:19}).setView([31.25,34.75],10);
+L.tileLayer(ESRI,{maxZoom:19,maxNativeZoom:19,attribution:'Esri World Imagery'}).addTo(map);
+const R=L.canvas({padding:.3,tolerance:4});
+const gBase=L.layerGroup().addTo(map),gStr=L.layerGroup().addTo(map),gTown=L.layerGroup().addTo(map),gPlans=L.layerGroup().addTo(map),gSel=L.layerGroup().addTo(map),gBuf=L.layerGroup().addTo(map),gTmp=L.layerGroup().addTo(map);
+const zh=document.createElement('div');zh.className='zhint';zh.textContent='התקרב כדי לראות את כל רשת הנחלים ולבחור מקטע';$('map').appendChild(zh);
+
+map.on('mousemove',e=>{const p=toITM(e.latlng.lat,e.latlng.lng);$('coord').textContent='ITM  '+Math.round(p[0])+' , '+Math.round(p[1])});
+
+const tkey=(x,y)=>Math.floor(x/IDX.tile)+'_'+Math.floor(y/IDX.tile);
+function viewITM(pad=0){const b=map.getBounds();const pts=[b.getSouthWest(),b.getNorthEast(),b.getNorthWest(),b.getSouthEast()].map(p=>toITM(p.lat,p.lng));const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);return [Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)+pad,Math.max(...ys)+pad]}
+function keysIn(bb){const T=IDX.tile,out=[];for(let i=Math.floor(bb[0]/T);i<=Math.floor(bb[2]/T);i++)for(let j=Math.floor(bb[1]/T);j<=Math.floor(bb[3]/T);j++){const k=i+'_'+j;if(IDX.has.has(k))out.push(k)}return out}
+
+async function loadTile(k){
+ let t=TILES.get(k);if(t&&t.p)return t.p;
+ t={segs:[],lay:null};TILES.set(k,t);
+ t.p=fetch('data/t/'+k+'.json').then(r=>r.json()).then(arr=>{
+  for(const r of arr){const c=[r[2],r[3]];let x=r[2],y=r[3];for(let i=4;i<r.length;i+=2){x+=r[i];y+=r[i+1];c.push(x,y)}
+   let len=0;for(let i=2;i<c.length;i+=2)len+=Math.hypot(c[i]-c[i-2],c[i+1]-c[i-1]);
+   const s={id:SEGS.length,t:r[0],n:r[1],c,len,a:c[0]+','+c[1],b:c[c.length-2]+','+c[c.length-1],tile:k};
+   SEGS.push(s);t.segs.push(s.id);
+   for(const [nk,end] of [[s.a,0],[s.b,1]]){if(!ADJ.has(nk))ADJ.set(nk,[]);ADJ.get(nk).push({s:s.id,end})}}
+  const ln=[],ln2=[];for(const id of t.segs){const s=SEGS[id];const ll=[];for(let i=0;i<s.c.length;i+=2)ll.push(toLL(s.c[i],s.c[i+1]));(s.n>=0?ln2:ln).push(ll)}
+  t.lay=L.layerGroup([L.polyline(ln,{renderer:R,color:'#7FD3FF',weight:1.4,opacity:.85,interactive:false}),L.polyline(ln2,{renderer:R,color:'#29A3FF',weight:2.6,opacity:.95,interactive:false})]);
+ });
+ return t.p;
+}
+async function refresh(){
+ if(!IDX)return;const z=map.getZoom();zh.style.display=z>=13?'none':'block';
+ gBase.clearLayers();
+ if(z<13){gStr.clearLayers();if(BASE)gBase.addLayer(baseRivers)}
+ else{const ks=keysIn(viewITM(300));await Promise.all(ks.map(loadTile));gStr.clearLayers();ks.forEach(k=>{const t=TILES.get(k);if(t&&t.lay)gStr.addLayer(t.lay)})}
+ gTown.clearLayers();if(BASE&&z>=11){const b=map.getBounds().pad(.1);BASE.places.forEach(p=>{if(p[0]>(z>=13?5:3))return;const ll=toLL(p[2],p[3]);if(b.contains(ll))gTown.addLayer(L.marker(ll,{icon:L.divIcon({className:'plbl',html:'',iconSize:null}),interactive:false}).bindTooltip(p[1],{permanent:true,direction:'center',className:'plbl',opacity:1}))})}
+}
+let baseRivers=null;
+map.on('moveend',refresh);
+
+/* ---------- geometry helpers ---------- */
+function nearSeg(x,y,tol){let best=null;for(const k of keysIn([x-tol,y-tol,x+tol,y+tol])){const t=TILES.get(k);if(!t||!t.lay)continue;for(const id of t.segs){const s=SEGS[id],c=s.c;let acc=0;for(let i=2;i<c.length;i+=2){const ax=c[i-2],ay=c[i-1],bx=c[i],by=c[i+1],dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let u=L2?((x-ax)*dx+(y-ay)*dy)/L2:0;u=Math.max(0,Math.min(1,u));const px=ax+u*dx,py=ay+u*dy,d=Math.hypot(x-px,y-py),sl=Math.sqrt(L2);if(d<tol&&(!best||d<best.d))best={s:id,d,pos:acc+u*sl,x:px,y:py};acc+=sl}}}return best}
+function slice(c,from,to){ // returns coords between distances from..to (from may be > to)
+ const rev=from>to;if(rev){const t=from;from=to;to=t}
+ const out=[];let acc=0;
+ for(let i=2;i<c.length;i+=2){const ax=c[i-2],ay=c[i-1],bx=c[i],by=c[i+1],sl=Math.hypot(bx-ax,by-ay);const s0=acc,s1=acc+sl;
+  if(s1>=from&&s0<=to){const u0=sl?Math.max(0,(from-s0)/sl):0,u1=sl?Math.min(1,(to-s0)/sl):1;
+   if(!out.length)out.push(ax+u0*(bx-ax),ay+u0*(by-ay));out.push(ax+u1*(bx-ax),ay+u1*(by-ay))}
+  acc=s1}
+ if(rev){const r=[];for(let i=out.length-2;i>=0;i-=2)r.push(out[i],out[i+1]);return r}return out}
+function joinPieces(ps){const out=[];ps.forEach(c=>{for(let i=0;i<c.length;i+=2){const n=out.length;if(n&&Math.abs(out[n-2]-c[i])<.01&&Math.abs(out[n-1]-c[i+1])<.01)continue;out.push(c[i],c[i+1])}});return out}
+const lineLen=c=>{let l=0;for(let i=2;i<c.length;i+=2)l+=Math.hypot(c[i]-c[i-2],c[i+1]-c[i-1]);return l};
+
+function dijkstra(A,B){
+ const sa=SEGS[A.s],sb=SEGS[B.s];
+ if(A.s===B.s)return [slice(sa.c,A.pos,B.pos)];
+ const dist=new Map(),prev=new Map(),H=[];
+ const push=(k,d)=>{H.push([d,k]);let i=H.length-1;while(i>0){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
+ const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let i=0;for(;;){let l=2*i+1,r=l+1,m=i;if(l<H.length&&H[l][0]<H[m][0])m=l;if(r<H.length&&H[r][0]<H[m][0])m=r;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return top};
+ const init=(k,d,from)=>{if(!dist.has(k)||d<dist.get(k)){dist.set(k,d);prev.set(k,from);push(k,d)}};
+ init(sa.a,A.pos,{start:true,to:0});init(sa.b,sa.len-A.pos,{start:true,to:sa.len});
+ const goal={[sb.a]:B.pos,[sb.b]:sb.len-B.pos};let best=Infinity,bestK=null;const done=new Set();let n=0;
+ while(H.length){const [d,k]=pop();if(done.has(k))continue;done.add(k);if(d>=best)break;if(++n>400000)break;
+  if(k in goal&&d+goal[k]<best){best=d+goal[k];bestK=k}
+  for(const e of ADJ.get(k)||[]){if(e.s===A.s||e.s===B.s)continue;const s=SEGS[e.s];const other=e.end===0?s.b:s.a;const nd=d+s.len;if(!dist.has(other)||nd<dist.get(other)){dist.set(other,nd);prev.set(other,{s:e.s,from:k});push(other,nd)}}}
+ if(bestK==null)return null;
+ const pieces=[slice(sb.c,bestK===sb.a?0:sb.len,B.pos)];
+ let k=bestK;for(;;){const p=prev.get(k);if(p.start){pieces.push(slice(sa.c,A.pos,p.to));break}const s=SEGS[p.s];pieces.push(p.from===s.a?s.c.slice():slice(s.c,s.len,0));k=p.from}
+ return pieces.reverse();
+}
+const segName=ids=>{const c={};ids.forEach(i=>{const n=SEGS[i]&&SEGS[i].n;if(n>=0)c[n]=(c[n]||0)+SEGS[i].len});const b=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return b?IDX.names[b[0]]:'נחל ללא שם בשכבה'};
+
+/* ---------- interaction ---------- */
+const HINTS={path:'לחץ על הנחל בנקודת ההתחלה ואחר כך בנקודת הסיום. הכלי ימצא את המסלול לאורך רשת הנחלים, גם דרך צמתים.',seg:'לחץ על קטע נחל כדי להוסיף אותו כולו. לחיצה נוספת על אותו קטע מסירה אותו.',draw:'לחץ נקודות לאורך הציר. לחיצה כפולה מסיימת את הקו. מתאים לתעלה שלא קיימת בשכבה.'};
+function setMode(m){mode=m;pending=null;drawPts=[];gTmp.clearLayers();['Path','Seg','Draw'].forEach(x=>$('m'+x).classList.toggle('on',m===x.toLowerCase()));$('hint').textContent=HINTS[m];$('hint').classList.remove('go');map.getContainer().style.cursor='crosshair';if(m==='draw')map.doubleClickZoom.disable();else map.doubleClickZoom.enable()}
+$('mPath').onclick=()=>setMode('path');$('mSeg').onclick=()=>setMode('seg');$('mDraw').onclick=()=>setMode('draw');
+
+map.on('click',async e=>{
+ const [x,y]=toITM(e.latlng.lat,e.latlng.lng);
+ if(mode==='draw'){drawPts.push(x,y);drawTmp();return}
+ if(map.getZoom()<13){msg('התקרב למפה (זום 13 ומעלה) כדי לבחור על רשת הנחלים');return}
+ const mpp=40075016*Math.cos(e.latlng.lat*Math.PI/180)/Math.pow(2,map.getZoom()+8);
+ const hit=nearSeg(x,y,Math.max(8,14*mpp));
+ if(!hit){msg('לא נמצא נחל ליד הנקודה. לחץ קרוב יותר לקו הכחול.');return}
+ if(mode==='seg'){const i=SEL.findIndex(s=>s.segs&&s.segs.length===1&&s.segs[0]===hit.s&&s.whole);if(i>=0)SEL.splice(i,1);else{const s=SEGS[hit.s];SEL.push({name:segName([hit.s]),lines:[s.c.slice()],segs:[hit.s],whole:true})}afterSel();return}
+ if(!pending){pending=hit;gTmp.clearLayers();gTmp.addLayer(L.circleMarker(toLL(hit.x,hit.y),{radius:7,color:'#fff',weight:2,fillColor:'#D9822B',fillOpacity:1}));$('hint').textContent='עכשיו לחץ על נקודת הסיום של המקטע.';$('hint').classList.add('go');return}
+ const A=pending;pending=null;busy('מחפש מסלול לאורך הנחל…');
+ try{const bb=[Math.min(A.x,hit.x)-3000,Math.min(A.y,hit.y)-3000,Math.max(A.x,hit.x)+3000,Math.max(A.y,hit.y)+3000];await Promise.all(keysIn(bb).map(loadTile));
+  const B=nearSeg(hit.x,hit.y,1),A2=nearSeg(A.x,A.y,1);const pieces=dijkstra(A2||A,B||hit);
+  if(!pieces){msg('לא נמצא חיבור ברשת הנחלים בין שתי הנקודות. נסה נקודות על אותו ערוץ או הוסף קטעים בודדים.',5000)}
+  else{const ids=new Set();pieces.forEach(p=>{const n=nearSeg(p[Math.floor(p.length/4)*2]||p[0],p[Math.floor(p.length/4)*2+1]||p[1],1);if(n)ids.add(n.s)});SEL.push({name:segName([...ids,A.s,hit.s]),lines:[joinPieces(pieces)]})}
+ }finally{busy(false);gTmp.clearLayers();$('hint').textContent=HINTS.path;$('hint').classList.remove('go');afterSel()}
+});
+map.on('dblclick',e=>{if(mode!=='draw')return;L.DomEvent.stop(e);if(drawPts.length>=4){const c=drawPts.slice(0,-2).length>=4?drawPts.slice(0,-2):drawPts;SEL.push({name:'קו שצויר ידנית',lines:[c]});drawPts=[];gTmp.clearLayers();afterSel()}});
+function drawTmp(){gTmp.clearLayers();const ll=[];for(let i=0;i<drawPts.length;i+=2)ll.push(toLL(drawPts[i],drawPts[i+1]));gTmp.addLayer(L.polyline(ll,{color:'#FFB74D',weight:3,dashArray:'6 6'}));ll.forEach(p=>gTmp.addLayer(L.circleMarker(p,{radius:4,color:'#FFB74D'})))}
+$('undo').onclick=()=>{if(drawPts.length){drawPts.splice(-2);drawTmp();return}SEL.pop();afterSel()};
+$('clear').onclick=()=>{SEL=[];pending=null;drawPts=[];gTmp.clearLayers();afterSel()};
+
+function afterSel(){
+ gSel.clearLayers();
+ SEL.forEach(s=>s.lines.forEach(c=>{const ll=[];for(let i=0;i<c.length;i+=2)ll.push(toLL(c[i],c[i+1]));gSel.addLayer(L.polyline(ll,{color:'#FF8F00',weight:5,opacity:.95,interactive:false}))}));
+ $('sel').innerHTML=SEL.map((s,i)=>`<div class="it"><b>${esc(s.name)}</b><span>${fmt(s.lines.reduce((a,c)=>a+lineLen(c),0))} מ'</span><button data-del="${i}" aria-label="הסרה">✕</button></div>`).join('');
+ compute();
+}
+$('sel').onclick=e=>{const b=e.target.closest('[data-del]');if(b){SEL.splice(+b.dataset.del,1);afterSel()}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- buffer ---------- */
+const GF=new jsts.geom.GeometryFactory();const BP=jsts.operation.buffer.BufferParameters;
+function compute(){
+ gBuf.clearLayers();RESULT=null;
+ const dist=+$('buf').value;const ok=SEL.length&&dist>0;
+ ['eShp','eDxf','ePdf'].forEach(id=>$(id).disabled=!ok);
+ const L0=SEL.reduce((a,s)=>a+s.lines.reduce((b,c)=>b+lineLen(c),0),0);
+ $('sLen').textContent=SEL.length?fmt(L0)+" מ'":'-';
+ if(!ok){$('sArea').textContent='-';return}
+ const ls=[];SEL.forEach(s=>s.lines.forEach(c=>{const co=[];for(let i=0;i<c.length;i+=2)co.push(new jsts.geom.Coordinate(c[i],c[i+1]));if(co.length>1)ls.push(GF.createLineString(co))}));
+ const bp=new BP();bp.setEndCapStyle($('flat').checked?BP.CAP_FLAT:BP.CAP_ROUND);bp.setJoinStyle(BP.JOIN_ROUND);bp.setQuadrantSegments(8);
+ const lm=new jsts.operation.linemerge.LineMerger();ls.forEach(l=>lm.add(l));const merged=[];const it=lm.getMergedLineStrings().iterator();while(it.hasNext())merged.push(it.next());
+ let g=jsts.operation.buffer.BufferOp.bufferOp(GF.createMultiLineString(merged.length?merged:ls),dist,bp);
+ g=jsts.simplify.TopologyPreservingSimplifier.simplify(g,0.2);
+ let polys=[];for(let i=0;i<g.getNumGeometries();i++){const p=g.getGeometryN(i);if(p.getGeometryType()==='Polygon')polys.push(p)}
+ if($('holes').checked)polys=polys.map(p=>GF.createPolygon(p.getExteriorRing()));
+ g=polys.length===1?polys[0]:GF.createMultiPolygon(polys);g.normalize();
+ const rings=[];for(let i=0;i<g.getNumGeometries();i++){const p=g.getGeometryN(i);const rs=[p.getExteriorRing()];for(let h=0;h<p.getNumInteriorRing();h++)rs.push(p.getInteriorRingN(h));rings.push(rs.map(r=>r.getCoordinates().map(c=>[Math.round(c.x*100)/100,Math.round(c.y*100)/100])))}
+ RESULT={rings,area:g.getArea(),len:L0,dist,perim:g.getLength()};
+ $('sArea').textContent=fmt(g.getArea()/1000,1)+' דונם';
+ gBuf.addLayer(L.polygon(rings.map(p=>p.map(r=>r.map(c=>toLL(c[0],c[1])))),{color:'#FFE600',weight:2.5,fillColor:'#FFE600',fillOpacity:.14,interactive:false}));
+ store.set('buf',dist);store.set('flat',$('flat').checked);store.set('holes',$('holes').checked);
+}
+['buf','flat','holes'].forEach(id=>$(id).addEventListener('input',compute));
+$('pname').addEventListener('input',()=>store.set('pname',$('pname').value));
+
+/* ---------- export: SHP ---------- */
+const fname=()=>($('pname').value.trim()||'תחום תכנון').replace(/[\\/:*?"<>|]/g,'-');
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function allPts(){const p=[];RESULT.rings.forEach(poly=>poly.forEach(r=>r.forEach(c=>p.push(c))));return p}
+function shpFiles(){
+ const parts=[];RESULT.rings.forEach(poly=>poly.forEach(r=>parts.push(r)));
+ const pts=allPts(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+ const contentLen=44+4*parts.length+16*pts.length;const recLen=8+contentLen;
+ const hdr=(dv,len)=>{dv.setInt32(0,9994);dv.setInt32(24,len/2);dv.setInt32(28,1000,true);dv.setInt32(32,5,true);box.forEach((v,i)=>dv.setFloat64(36+8*i,v,true))};
+ const shp=new DataView(new ArrayBuffer(100+recLen));hdr(shp,100+recLen);
+ let o=100;shp.setInt32(o,1);shp.setInt32(o+4,contentLen/2);o+=8;shp.setInt32(o,5,true);box.forEach((v,i)=>shp.setFloat64(o+4+8*i,v,true));o+=36;shp.setInt32(o,parts.length,true);shp.setInt32(o+4,pts.length,true);o+=8;
+ let idx=0;parts.forEach(r=>{shp.setInt32(o,idx,true);o+=4;idx+=r.length});pts.forEach(p=>{shp.setFloat64(o,p[0],true);shp.setFloat64(o+8,p[1],true);o+=16});
+ const shx=new DataView(new ArrayBuffer(108));hdr(shx,108);shx.setInt32(100,50);shx.setInt32(104,contentLen/2);
+ const F=[['NAME','C',120,0,fname()],['BUFFER_M','N',10,1,RESULT.dist.toFixed(1)],['AREA_DUN','N',14,3,(RESULT.area/1000).toFixed(3)],['LENGTH_M','N',12,1,RESULT.len.toFixed(1)],['CREATED','C',10,0,new Date().toLocaleDateString('en-CA')]];
+ const enc=new TextEncoder();const recSize=1+F.reduce((a,f)=>a+f[2],0),hl=32+32*F.length+1;
+ const dbf=new Uint8Array(hl+recSize+1);const dv=new DataView(dbf.buffer);const d=new Date();
+ dbf[0]=3;dbf[1]=d.getFullYear()-1900;dbf[2]=d.getMonth()+1;dbf[3]=d.getDate();dv.setInt32(4,1,true);dv.setInt16(8,hl,true);dv.setInt16(10,recSize,true);
+ F.forEach((f,i)=>{const b=32+32*i;for(let j=0;j<f[0].length;j++)dbf[b+j]=f[0].charCodeAt(j);dbf[b+11]=f[1].charCodeAt(0);dbf[b+16]=f[2];dbf[b+17]=f[3]});
+ dbf[hl-1]=0x0D;let p=hl;dbf[p++]=0x20;
+ F.forEach(f=>{let bytes=enc.encode(String(f[4]));if(bytes.length>f[2]){let s=String(f[4]);while(enc.encode(s).length>f[2])s=s.slice(0,-1);bytes=enc.encode(s)}const pad=new Uint8Array(f[2]).fill(0x20);if(f[1]==='N')pad.set(bytes,f[2]-bytes.length);else pad.set(bytes,0);dbf.set(pad,p);p+=f[2]});
+ dbf[p]=0x1A;
+ return {shp:shp.buffer,shx:shx.buffer,dbf:dbf.buffer};
+}
+$('eShp').onclick=async()=>{if(!RESULT)return;const f=shpFiles(),n=fname(),z=new JSZip();z.file(n+'.shp',f.shp);z.file(n+'.shx',f.shx);z.file(n+'.dbf',f.dbf);z.file(n+'.prj',PRJ);z.file(n+'.cpg','UTF-8');dl(await z.generateAsync({type:'blob'}),n+'.zip');msg('הקובץ ירד. פוליגון אחד, ITM, '+fmt(RESULT.area/1000,1)+' דונם')};
+
+/* ---------- export: DXF ---------- */
+$('eDxf').onclick=()=>{if(!RESULT)return;const L_=[];const w=(c,v)=>L_.push(c,v);
+ w(0,'SECTION');w(2,'HEADER');w(9,'$ACADVER');w(1,'AC1009');w(9,'$INSBASE');w(10,'0.0');w(20,'0.0');w(30,'0.0');w(0,'ENDSEC');
+ w(0,'SECTION');w(2,'TABLES');w(0,'TABLE');w(2,'LAYER');w(70,1);w(0,'LAYER');w(2,'GVUL');w(70,0);w(62,1);w(6,'CONTINUOUS');w(0,'ENDTAB');w(0,'ENDSEC');
+ w(0,'SECTION');w(2,'ENTITIES');
+ RESULT.rings.forEach(poly=>poly.forEach(r=>{w(0,'POLYLINE');w(8,'GVUL');w(66,1);w(70,1);w(10,'0.0');w(20,'0.0');w(30,'0.0');r.slice(0,-1).forEach(c=>{w(0,'VERTEX');w(8,'GVUL');w(10,c[0].toFixed(3));w(20,c[1].toFixed(3));w(30,'0.0')});w(0,'SEQEND');w(8,'GVUL')}));
+ w(0,'ENDSEC');w(0,'EOF');
+ dl(new Blob([L_.join('\r\n')+'\r\n'],{type:'application/dxf'}),fname()+'.dxf');msg('קובץ DXF ירד. הפוליגון בשכבת GVUL, קואורדינטות ITM')};
+
+/* ---------- plans layer (declared works) ---------- */
+function plansDraw(){gPlans.clearLayers();PLANS.forEach(p=>p.rings.forEach(r=>{const ll=[];for(let i=0;i<r.length;i+=2)ll.push(toLL(r[i],r[i+1]));gPlans.addLayer(L.polyline(ll,{color:'#2E6BFF',weight:2,dashArray:'8 5',interactive:false}))}))}
+function toItmRing(coords){const out=[];const geo=Math.abs(coords[0][0])<=180&&Math.abs(coords[0][1])<=90;coords.forEach(c=>{const p=geo?toITM(c[1],c[0]):c;out.push(p[0],p[1])});return out}
+function readShp(buf,dbfBuf){const dv=new DataView(buf);const out=[];let o=100;const names=dbfNames(dbfBuf);let ri=0;
+ while(o+8<=buf.byteLength){const len=dv.getInt32(o+4)*2;const t=dv.getInt32(o+8,true);if(t===3||t===5||t===13||t===15||t===23||t===25){const np=dv.getInt32(o+44,true),nq=dv.getInt32(o+48,true);const parts=[];for(let i=0;i<np;i++)parts.push(dv.getInt32(o+52+4*i,true));parts.push(nq);const p0=o+52+4*np;const rings=[];for(let i=0;i<np;i++){const r=[];for(let j=parts[i];j<parts[i+1];j++)r.push([dv.getFloat64(p0+16*j,true),dv.getFloat64(p0+16*j+8,true)]);rings.push(toItmRing(r))}out.push({name:names[ri]||'',rings})}ri++;o+=8+len}return out}
+function dbfNames(buf){if(!buf)return[];try{const u=new Uint8Array(buf),dv=new DataView(buf);const n=dv.getInt32(4,true),hl=dv.getInt16(8,true),rl=dv.getInt16(10,true);const fs=[];for(let o=32;u[o]!==0x0D&&o<hl;o+=32){let nm='';for(let j=0;j<11&&u[o+j];j++)nm+=String.fromCharCode(u[o+j]);fs.push({nm,len:u[o+16]})}let fi=fs.findIndex(f=>/name|shem|שם/i.test(f.nm));if(fi<0)fi=fs.findIndex(f=>f.len>8);if(fi<0)return[];let off=1;for(let i=0;i<fi;i++)off+=fs[i].len;const dec=new TextDecoder('utf-8');const out=[];for(let r=0;r<n;r++){const b=u.slice(hl+r*rl+off,hl+r*rl+off+fs[fi].len);out.push(dec.decode(b).trim())}return out}catch(e){return[]}}
+$('plFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let items=[];
+ if(/\.zip$/i.test(f.name)){const z=await JSZip.loadAsync(f);const sh=Object.keys(z.files).filter(n=>/\.shp$/i.test(n));for(const n of sh){const base=n.slice(0,-4);const db=z.file(base+'.dbf')||z.file(base+'.DBF');items=items.concat(readShp(await z.file(n).async('arraybuffer'),db?await db.async('arraybuffer'):null))}}
+ else{const gj=JSON.parse(await f.text());(gj.features||[gj]).forEach(ft=>{const g=ft.geometry||ft;const nm=(ft.properties&&(ft.properties.name||ft.properties.NAME||ft.properties.Name))||'';const add=cs=>items.push({name:nm,rings:cs.map(toItmRing)});if(g.type==='Polygon'||g.type==='MultiLineString')add(g.coordinates);else if(g.type==='MultiPolygon')g.coordinates.forEach(add);else if(g.type==='LineString')add([g.coordinates])})}
+ PLANS=PLANS.concat(items);plansDraw();$('plInfo').textContent='נטענו '+items.length+' אובייקטים מ-'+f.name;
+}catch(err){msg('לא הצלחתי לקרוא את הקובץ. צריך SHP דחוס ב-zip או GeoJSON.')}};
+
+/* ---------- PDF location map ---------- */
+function niceScale(groundW,mmW){const need=groundW*1000/mmW;return [1000,2500,5000,7500,10000,15000,20000,25000,50000,75000,100000,150000,250000].find(s=>s>=need)||250000}
+const mercX=lng=>(lng+180)/360,mercY=lat=>{const s=Math.sin(lat*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+function loadImg(src){return new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src})}
+function halo(ctx,t,x,y,font,col='#111',hc='rgba(255,255,255,.92)',hw=4){ctx.font=font;ctx.lineJoin='round';ctx.strokeStyle=hc;ctx.lineWidth=hw;ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y)}
+
+$('ePdf').onclick=async()=>{if(!RESULT)return;busy('מכין תרשים סביבה…');try{await makePdf()}catch(err){console.error(err);msg('ההפקה נכשלה: '+err.message,6000)}finally{busy(false)}};
+async function makePdf(){
+ await document.fonts.load('700 40px Heebo');await document.fonts.load('400 30px Heebo');
+ const A3=$('paper').value==='a3';const PW=A3?420:297,PH=A3?297:210,DPI=A3?190:220,K=DPI/25.4;
+ const W=Math.round(PW*K),H=Math.round(PH*K);
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ const M=10*K,SIDE=(A3?92:78)*K;           // margins, side panel width (right side)
+ const fx=M,fy=M,fw=W-2*M-SIDE-4*K,fh=H-2*M;  // map frame
+ // extent
+ const pts=allPts();const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+ const gw=(Math.max(...xs)-Math.min(...xs)),gh=(Math.max(...ys)-Math.min(...ys));
+ const fwmm=fw/K,fhmm=fh/K;let scale=+$('scale').value;
+ if(!scale)scale=niceScale(Math.max(gw*1.5,gh*1.5*fwmm/fhmm,300),fwmm);
+ const [clat,clng]=toLL(cx,cy);const cosl=Math.cos(clat*Math.PI/180);
+ const mPerPx=scale/1000/K;            // ground meters per page px
+ const WORLD=40075016.686*cosl;        // ground meters per merc unit at lat
+ const ppu=WORLD/mPerPx;               // page px per merc unit
+ const mx0=mercX(clng),my0=mercY(clat);
+ const P=(x,y)=>{const [la,lo]=toLL(x,y);return [fx+fw/2+(mercX(lo)-mx0)*ppu,fy+fh/2+(mercY(la)-my0)*ppu]};
+ // tiles
+ let z=Math.min(19,Math.max(8,Math.ceil(Math.log2(ppu/256*1.15))));const n=2**z,ts=ppu/n;
+ const ux0=mx0-(fw/2)/ppu,ux1=mx0+(fw/2)/ppu,uy0=my0-(fh/2)/ppu,uy1=my0+(fh/2)/ppu;
+ const tx0=Math.floor(ux0*n),tx1=Math.floor(ux1*n),ty0=Math.floor(uy0*n),ty1=Math.floor(uy1*n);
+ const jobs=[];let got=0;const tot=(tx1-tx0+1)*(ty1-ty0+1);
+ ctx.save();ctx.beginPath();ctx.rect(fx,fy,fw,fh);ctx.clip();ctx.fillStyle='#d8d2c4';ctx.fillRect(fx,fy,fw,fh);
+ for(let tx=tx0;tx<=tx1;tx++)for(let ty=ty0;ty<=ty1;ty++)jobs.push(loadImg(ESRI.replace('{z}',z).replace('{x}',tx).replace('{y}',ty)).then(im=>{got++;$('busyt').textContent='טוען תצ"א '+got+'/'+tot;if(im)ctx.drawImage(im,fx+fw/2+(tx/n-mx0)*ppu,fy+fh/2+(ty/n-my0)*ppu,ts+.6,ts+.6)}));
+ await Promise.all(jobs);
+ // ground extent ITM for vector layers
+ const half=Math.max(fw,fh)*mPerPx*.75;const bb=[cx-half,cy-half,cx+half,cy+half];
+ const line=(c,step=2)=>{ctx.beginPath();for(let i=0;i<c.length;i+=step){const p=P(c[i],c[i+1]);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}};
+ const inBB=(c)=>{for(let i=0;i<c.length;i+=2)if(c[i]>=bb[0]&&c[i]<=bb[2]&&c[i+1]>=bb[1]&&c[i+1]<=bb[3])return true;return false};
+ // roads
+ if($('lRoad').checked&&BASE){BASE.roads.forEach(r=>{if(!inBB(r[2]))return;line(r[2]);ctx.strokeStyle='rgba(60,40,10,.55)';ctx.lineWidth=(r[0]===1?5:r[0]===2?4:3)*K/4.2;ctx.stroke();ctx.strokeStyle=r[0]<=2?'#FFD54F':'#FFF3C4';ctx.lineWidth=(r[0]===1?3.2:r[0]===2?2.6:1.8)*K/4.2;ctx.stroke()})}
+ // streams
+ const showStr=$('lStr').checked;
+ if(showStr){$('busyt').textContent='טוען שכבת נחלים…';await Promise.all(keysIn(bb).map(loadTile));
+  for(const k of keysIn(bb)){const t=TILES.get(k);for(const id of t.segs){const s=SEGS[id];line(s.c);ctx.strokeStyle=s.n>=0?'#2F9BFF':'#8FD8FF';ctx.lineWidth=(s.n>=0?2.4:1.3)*K/4.2;ctx.stroke()}}}
+ // plans
+ if($('lPl').checked&&PLANS.length){ctx.setLineDash([10*K/4.2,6*K/4.2]);PLANS.forEach(p=>p.rings.forEach(r=>{if(!inBB(r))return;line(r);ctx.strokeStyle='#1E4FFF';ctx.lineWidth=2.4*K/4.2;ctx.stroke()}));ctx.setLineDash([])}
+ // selected axis
+ SEL.forEach(s=>s.lines.forEach(c=>{line(c);ctx.strokeStyle='#FF8F00';ctx.lineWidth=3.2*K/4.2;ctx.stroke()}));
+ // buffer polygon
+ ctx.beginPath();RESULT.rings.forEach(poly=>poly.forEach(r=>{r.forEach((c,i)=>{const p=P(c[0],c[1]);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.closePath()}));
+ ctx.fillStyle='rgba(255,230,0,.18)';ctx.fill('evenodd');ctx.strokeStyle='#000';ctx.lineWidth=5*K/4.2;ctx.stroke();ctx.strokeStyle='#FFE600';ctx.lineWidth=2.8*K/4.2;ctx.stroke();
+ // labels
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';
+ const fs=Math.round(2.6*K);const placed=[];const free=(x,y,w,h)=>{if(x-w/2<fx||x+w/2>fx+fw||y-h/2<fy||y+h/2>fy+fh)return false;for(const b of placed)if(Math.abs(b[0]-x)<(b[2]+w)/2&&Math.abs(b[1]-y)<(b[3]+h)/2)return false;placed.push([x,y,w,h]);return true};
+ // selected name label first
+ if(SEL.length){const c=SEL[0].lines[0];const mid=Math.floor(c.length/4)*2;const p=P(c[mid],c[mid+1]);ctx.font=`700 ${Math.round(fs*1.25)}px Heebo`;const w=ctx.measureText(SEL[0].name).width;if(free(p[0],p[1]-fs*1.6,w,fs*1.5))halo(ctx,SEL[0].name,p[0],p[1]-fs*1.6,ctx.font,'#7A3A00','rgba(255,255,255,.95)',fs*.35)}
+ if(showStr&&BASE){const seen={};BASE.rivers.forEach(r=>{const c=r[1];if(!inBB(c))return;let bestI=-1,bl=0;for(let i=2;i<c.length;i+=2){const a=P(c[i-2],c[i-1]),b=P(c[i],c[i+1]);const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>bl&&a[0]>fx&&a[0]<fx+fw&&a[1]>fy&&a[1]<fy+fh){bl=l;bestI=i}}
+   if(bestI<0||(seen[r[0]]||0)>=2)return;const a=P(c[bestI-2],c[bestI-1]),b=P(c[bestI],c[bestI+1]);const mxp=(a[0]+b[0])/2,myp=(a[1]+b[1])/2;let ang=Math.atan2(b[1]-a[1],b[0]-a[0]);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;
+   ctx.font=`italic 500 ${fs}px Heebo`;const w=ctx.measureText(r[0]).width;if(w>bl*1.6)return;if(!free(mxp,myp,Math.abs(w*Math.cos(ang))+fs,Math.abs(w*Math.sin(ang))+fs))return;seen[r[0]]=(seen[r[0]]||0)+1;
+   ctx.save();ctx.translate(mxp,myp);ctx.rotate(ang);halo(ctx,r[0],0,0,ctx.font,'#0B4F9C','rgba(255,255,255,.9)',fs*.3);ctx.restore()})}
+ if($('lRoad').checked&&BASE){const seen={};ctx.direction='ltr';BASE.roads.forEach(r=>{if(!r[1]||r[0]>3||seen[r[1]]>=2)return;const c=r[2];if(c.length<4)return;const m=Math.floor(c.length/4)*2;const p=P(c[m],c[m+1]);ctx.font=`700 ${Math.round(fs*.85)}px Heebo`;const w=ctx.measureText(r[1]).width+fs*.7,h=fs*1.15;if(!free(p[0],p[1],w,h))return;seen[r[1]]=(seen[r[1]]||0)+1;ctx.fillStyle=r[0]===1?'#1B6E2E':'#1C4E9C';ctx.strokeStyle='#fff';ctx.lineWidth=K*.25;ctx.beginPath();ctx.roundRect(p[0]-w/2,p[1]-h/2,w,h,h*.2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillText(r[1],p[0],p[1]+1)});ctx.direction='rtl'}
+ if($('lTown').checked&&BASE){BASE.places.slice().sort((a,b)=>a[0]-b[0]).forEach(pl=>{if(pl[0]>4)return;const p=P(pl[2],pl[3]);if(p[0]<fx||p[0]>fx+fw||p[1]<fy||p[1]>fy+fh)return;const f=Math.round(fs*(pl[0]<=2?1.35:1.05));ctx.font=`700 ${f}px Heebo`;const w=ctx.measureText(pl[1]).width;if(!free(p[0],p[1]-f*.9,w,f*1.2))return;ctx.beginPath();ctx.arc(p[0],p[1],K*.9,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=K*.35;ctx.strokeStyle='#000';ctx.stroke();halo(ctx,pl[1],p[0],p[1]-f*.9,ctx.font,'#111','rgba(255,255,255,.92)',f*.32)})}
+ if($('lPl').checked&&PLANS.length){PLANS.forEach(pl=>{if(!pl.name)return;const r=pl.rings[0];if(!inBB(r))return;const p=P(r[0],r[1]);ctx.font=`500 ${Math.round(fs*.9)}px Heebo`;const w=ctx.measureText(pl.name).width;if(free(p[0],p[1],w,fs))halo(ctx,pl.name,p[0],p[1],ctx.font,'#1E3FCC')})}
+ ctx.restore();
+ // frame + ITM ticks
+ ctx.strokeStyle='#000';ctx.lineWidth=K*.5;ctx.strokeRect(fx,fy,fw,fh);
+ const step=[100,250,500,1000,2000,2500,5000,10000].find(s=>s/mPerPx>fw/7)||10000;
+ ctx.font=`${Math.round(2.1*K)}px Heebo`;ctx.fillStyle='#000';ctx.direction='ltr';ctx.textAlign='center';
+ const gx0=Math.ceil((cx-fw*mPerPx)/step)*step;for(let X=gx0;X<cx+fw*mPerPx;X+=step){const p=P(X,cy);if(p[0]<fx+20||p[0]>fx+fw-20)continue;ctx.beginPath();ctx.moveTo(p[0],fy+fh);ctx.lineTo(p[0],fy+fh-2*K);ctx.moveTo(p[0],fy);ctx.lineTo(p[0],fy+2*K);ctx.stroke();ctx.textBaseline='bottom';ctx.fillText(String(X),p[0],fy+fh-2.3*K)}
+ const gy0=Math.ceil((cy-fh*mPerPx)/step)*step;for(let Y=gy0;Y<cy+fh*mPerPx;Y+=step){const p=P(cx,Y);if(p[1]<fy+20||p[1]>fy+fh-20)continue;ctx.beginPath();ctx.moveTo(fx,p[1]);ctx.lineTo(fx+2*K,p[1]);ctx.moveTo(fx+fw,p[1]);ctx.lineTo(fx+fw-2*K,p[1]);ctx.stroke();ctx.save();ctx.translate(fx+2.6*K,p[1]);ctx.rotate(-Math.PI/2);ctx.textBaseline='top';ctx.fillText(String(Y),0,0);ctx.restore()}
+ // north arrow (top-left of frame)
+ {const ax=fx+12*K,ay=fy+14*K,s=7*K;ctx.fillStyle='rgba(255,255,255,.88)';ctx.beginPath();ctx.arc(ax,ay,s*1.25,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(ax,ay-s);ctx.lineTo(ax+s*.5,ay+s*.6);ctx.lineTo(ax,ay+s*.25);ctx.closePath();ctx.fillStyle='#000';ctx.fill();ctx.beginPath();ctx.moveTo(ax,ay-s);ctx.lineTo(ax-s*.5,ay+s*.6);ctx.lineTo(ax,ay+s*.25);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=K*.3;ctx.stroke();ctx.font=`700 ${Math.round(3.4*K)}px Heebo`;ctx.fillStyle='#000';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('N',ax,ay-s*1.02)}
+ // scale bar (bottom-left inside frame)
+ {const tgt=fw*.22*mPerPx;const nice=[25,50,100,200,250,500,1000,2000,2500,5000,10000].reverse().find(v=>v<=tgt)||25;const len=nice/mPerPx;const x0=fx+8*K,y0=fy+fh-9*K;ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(x0-3*K,y0-7*K,len+12*K,11*K);for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#fff':'#000';ctx.fillRect(x0+i*len/4,y0,len/4,1.6*K)}ctx.strokeStyle='#000';ctx.lineWidth=K*.25;ctx.strokeRect(x0,y0,len,1.6*K);ctx.fillStyle='#000';ctx.font=`${Math.round(2.3*K)}px Heebo`;ctx.textBaseline='bottom';ctx.textAlign='center';ctx.direction='ltr';[0,nice/2,nice].forEach((v,i)=>ctx.fillText(v>=1000?(v/1000)+' km':v+' m',x0+i*len/2,y0-.6*K))}
+ // ---- side panel ----
+ const sx=W-M-SIDE,sw=SIDE;ctx.strokeStyle='#000';ctx.lineWidth=K*.5;ctx.strokeRect(sx,M,sw,H-2*M);
+ ctx.direction='rtl';ctx.textAlign='right';ctx.textBaseline='top';const R0=sx+sw-5*K;let y=M+5*K;
+ const logo=await loadImg('logo.png');if(logo){const lh=16*K,lw=lh*logo.width/logo.height;ctx.drawImage(logo,sx+(sw-lw)/2,y,lw,lh);y+=lh+3*K}
+ ctx.fillStyle='#2F5D50';ctx.textAlign='center';ctx.font=`700 ${Math.round(3.6*K)}px Heebo`;ctx.fillText('רשות ניקוז ונחלים שקמה בשור',sx+sw/2,y);y+=6*K;
+ ctx.fillStyle='#000';ctx.beginPath();ctx.moveTo(sx+4*K,y);ctx.lineTo(sx+sw-4*K,y);ctx.stroke();y+=4*K;
+ ctx.font=`800 ${Math.round(6*K)}px Heebo`;ctx.fillText('תרשים סביבה',sx+sw/2,y);y+=9*K;
+ const wrap=(t,font,maxW,lh)=>{ctx.font=font;const words=t.split(' ');let ln='';for(const w of words){const tt=ln?ln+' '+w:w;if(ctx.measureText(tt).width>maxW&&ln){ctx.fillText(ln,sx+sw/2,y);y+=lh;ln=w}else ln=tt}if(ln){ctx.fillText(ln,sx+sw/2,y);y+=lh}};
+ wrap($('pname').value.trim()||'תחום תכנון',`700 ${Math.round(4.6*K)}px Heebo`,sw-10*K,6.2*K);y+=3*K;
+ // inset
+ const ih=(A3?70:52)*K,iw=sw-10*K,ix=sx+5*K,iy=y;drawInset(ctx,ix,iy,iw,ih,P,[fx,fy,fw,fh]);y+=ih+5*K;
+ // info rows
+ ctx.textAlign='right';const row=(a,b)=>{ctx.font=`${Math.round(2.7*K)}px Heebo`;ctx.fillStyle='#555';ctx.fillText(a,R0,y);ctx.font=`700 ${Math.round(2.9*K)}px Heebo`;ctx.fillStyle='#000';ctx.textAlign='left';ctx.direction='ltr';ctx.fillText(b,sx+5*K,y);ctx.direction='rtl';ctx.textAlign='right';y+=4.9*K};
+ row('קנה מידה','1:'+scale.toLocaleString('en-US')+' (ב-'+(A3?'A3':'A4')+')');
+ row('שטח התחום',fmt(RESULT.area/1000,1)+' דונם');
+ row('אורך ציר הנחל',fmt(RESULT.len)+" מ'");
+ row('רוחב באפר',RESULT.dist+" מ' מכל צד");
+ row('מערכת קואורדינטות','ITM רשת ישראל החדשה');
+ row('תאריך הפקה',new Date().toLocaleDateString('he-IL'));
+ y+=2*K;ctx.beginPath();ctx.moveTo(sx+4*K,y);ctx.lineTo(sx+sw-4*K,y);ctx.stroke();y+=4*K;
+ // legend
+ ctx.font=`700 ${Math.round(3.2*K)}px Heebo`;ctx.fillStyle='#000';ctx.fillText('מקרא',R0,y);y+=6*K;
+ const leg=(label,draw)=>{const bx=R0-12*K,by=y+1.6*K;ctx.save();draw(bx,by);ctx.restore();ctx.font=`${Math.round(2.8*K)}px Heebo`;ctx.fillStyle='#000';ctx.textAlign='right';ctx.fillText(label,R0-15*K,y);y+=5.4*K};
+ const ln=(c,w,d)=>(bx,by)=>{ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+11*K,by);ctx.strokeStyle=c;ctx.lineWidth=w*K/4.2;if(d)ctx.setLineDash(d);ctx.stroke()};
+ leg('תחום התכנון (באפר)',(bx,by)=>{ctx.fillStyle='rgba(255,230,0,.35)';ctx.fillRect(bx,by-2*K,11*K,4*K);ctx.strokeStyle='#000';ctx.lineWidth=K*.5;ctx.strokeRect(bx,by-2*K,11*K,4*K);ctx.strokeStyle='#E6C800';ctx.lineWidth=K*.3;ctx.strokeRect(bx,by-2*K,11*K,4*K)});
+ leg('ציר הנחל שנבחר',ln('#FF8F00',3.2));
+ if(showStr){leg('נחל ראשי',ln('#2F9BFF',2.4));leg('ערוץ משני',ln('#8FD8FF',1.6))}
+ if($('lPl').checked&&PLANS.length)leg('מפעל ניקוז מוכרז',ln('#1E4FFF',2.4,[10*K/4.2,6*K/4.2]));
+ if($('lRoad').checked)leg('כביש',ln('#FFD54F',3));
+ if($('lTown').checked)leg('יישוב',(bx,by)=>{ctx.beginPath();ctx.arc(bx+5.5*K,by,K*.9,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=K*.35;ctx.strokeStyle='#000';ctx.stroke()});
+ // footer
+ ctx.font=`${Math.round(2.2*K)}px Heebo`;ctx.fillStyle='#666';ctx.textAlign='center';
+ ctx.fillText('רקע: תצ"א Esri World Imagery. נחלים: שכבת הנחלים של הרשות. יישובים וכבישים: OSM.',sx+sw/2,H-M-12*K);
+ ctx.fillText('התרשים להמחשה ואינו מחליף מדידה.',sx+sw/2,H-M-8*K);
+ // pdf
+ $('busyt').textContent='שומר PDF…';
+ const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:A3?'a3':'a4',compress:true});
+ pdf.addImage(cv.toDataURL('image/jpeg',.88),'JPEG',0,0,PW,PH);pdf.setProperties({title:'תרשים סביבה - '+fname()});
+ dl(pdf.output('blob'),'תרשים סביבה - '+fname()+'.pdf');msg('תרשים הסביבה ירד, קנ"מ 1:'+scale.toLocaleString('en-US'));
+}
+function drawInset(ctx,x,y,w,h,P,frame){
+ const ex=[150000,540000,225000,640000];const s=Math.min(w/(ex[2]-ex[0]),h/(ex[3]-ex[1]));const ox=x+(w-(ex[2]-ex[0])*s)/2,oy=y+(h-(ex[3]-ex[1])*s)/2;
+ const Q=(X,Y)=>[ox+(X-ex[0])*s,oy+(ex[3]-Y)*s];
+ ctx.save();ctx.fillStyle='#F3EFE6';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#888';ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+ if(BASE){ctx.strokeStyle='#5AA9E6';ctx.lineWidth=1.4;BASE.rivers.forEach(r=>{const c=r[1];ctx.beginPath();for(let i=0;i<c.length;i+=2){const p=Q(c[i],c[i+1]);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}ctx.stroke()});
+  ctx.strokeStyle='#C9A44A';ctx.lineWidth=1.2;BASE.roads.forEach(r=>{if(r[0]>1)return;const c=r[2];ctx.beginPath();for(let i=0;i<c.length;i+=2){const p=Q(c[i],c[i+1]);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}ctx.stroke()});
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';const ip=[];BASE.places.forEach(pl=>{if(pl[0]>1)return;const p=Q(pl[2],pl[3]);if(ip.some(q=>Math.abs(q[0]-p[0])<110&&Math.abs(q[1]-p[1])<34))return;ip.push(p);ctx.fillStyle='#333';ctx.beginPath();ctx.arc(p[0],p[1],4,0,7);ctx.fill();halo(ctx,pl[1],p[0],p[1]-18,'700 24px Heebo','#333','rgba(243,239,230,.9)',5)})}
+ // frame rect -> ITM via inverse of P is not available; use RESULT centroid box
+ const pts=allPts();const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const a=Q(Math.min(...xs),Math.max(...ys)),b=Q(Math.max(...xs),Math.min(...ys));
+ const cxp=(a[0]+b[0])/2,cyp=(a[1]+b[1])/2;ctx.strokeStyle='#E00';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cxp,cyp,Math.max(9,Math.abs(b[0]-a[0])),0,7);ctx.stroke();ctx.fillStyle='#E00';ctx.beginPath();ctx.arc(cxp,cyp,3.5,0,7);ctx.fill();
+ ctx.restore();
+}
+
+/* ---------- search ---------- */
+let SRCH=[];
+$('srch').addEventListener('input',()=>{const q=$('srch').value.trim();const box=$('srchres');if(q.length<2){box.hidden=true;return}const r=SRCH.filter(s=>s.n.includes(q)).slice(0,14);box.innerHTML=r.map((s,i)=>`<button data-i="${SRCH.indexOf(s)}">${esc(s.n)} <small style="color:#888">${s.k}</small></button>`).join('')||'<div style="padding:10px">לא נמצא</div>';box.hidden=false});
+$('srchres').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const s=SRCH[+b.dataset.i];$('srchres').hidden=true;$('srch').value=s.n;if(s.bb){const a=toLL(s.bb[0],s.bb[1]),c=toLL(s.bb[2],s.bb[3]);map.fitBounds([a,c],{maxZoom:15,padding:[30,30]})}};
+
+/* ---------- boot ---------- */
+(async()=>{
+ setMode('path');$('buf').value=store.get('buf',50);$('flat').checked=store.get('flat',true);$('holes').checked=store.get('holes',true);$('pname').value=store.get('pname','תחום תכנון נחל');
+ busy('טוען את שכבת הנחלים…');
+ try{IDX=await (await fetch('data/index.json')).json();IDX.has=new Set(IDX.keys);
+  BASE=await (await fetch('data/base.json')).json();
+  baseRivers=L.layerGroup(BASE.rivers.map(r=>{const ll=[];for(let i=0;i<r[1].length;i+=2)ll.push(toLL(r[1][i],r[1][i+1]));return L.polyline(ll,{renderer:R,color:'#29A3FF',weight:2.4,opacity:.9,interactive:false})}));
+  const rb={};BASE.rivers.forEach(r=>{const c=r[1];const b=rb[r[0]]||(rb[r[0]]=[1e9,1e9,-1e9,-1e9]);for(let i=0;i<c.length;i+=2){b[0]=Math.min(b[0],c[i]);b[1]=Math.min(b[1],c[i+1]);b[2]=Math.max(b[2],c[i]);b[3]=Math.max(b[3],c[i+1])}});
+  SRCH=Object.entries(rb).map(([n,bb])=>({n,k:'נחל',bb})).concat(BASE.places.map(p=>({n:p[1],k:'יישוב',bb:[p[2]-1500,p[3]-1500,p[2]+1500,p[3]+1500]})));
+  try{const pr=await fetch('data/plans.json');if(pr.ok){PLANS=(await pr.json()).map(p=>({name:p[0],rings:p[1]}));plansDraw()}}catch(e){}
+ }catch(e){msg('טעינת הנתונים נכשלה. הכלי צריך לרוץ מהשרת (GitHub Pages), לא כקובץ מקומי.',8000)}
+ busy(false);refresh();
+ window.NB={map,toLL,toITM,nearSeg,get SEL(){return SEL},get RESULT(){return RESULT}};
+})();
+}
+</script>
+</body>
+</html>

@@ -19,3 +19,7 @@
 - שמות נחלים, יישובים וכבישים - OpenStreetMap מתוך תיקיית ה-GIS של הרשות
 - רקע - Esri World Imagery
 - מפעלי ניקוז מוכרזים - אפשר להוסיף קובץ data/plans.json, או לטעון SHP/GeoJSON מתוך הכלי
+
+## DWG
+
+lib/dxf2dwg.wasm הוא LibreDWG (רישיון GPLv3) מקומפל ל-WebAssembly. lib/wasi הוא browser_wasi_shim (MIT/Apache).

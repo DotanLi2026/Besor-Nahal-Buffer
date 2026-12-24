@@ -61,7 +61,7 @@ details{margin-top:6px}summary{cursor:pointer;font-size:14px;color:var(--g)}
 <body>
 <header>
  <img src="logo.png" alt="">
- <div><b>תחום תכנון מנחל</b><small>רשות ניקוז ונחלים שקמה בשור · בחירת מקטע, באפר, SHP / DXF / תרשים סביבה</small></div>
+ <div><b>תחום תכנון מנחל</b><small>רשות ניקוז ונחלים שקמה בשור · בחירת מקטע, באפר, SHP / DWG / DXF / תרשים סביבה</small></div>
  <div class="sp"></div>
  <input id="srch" type="search" placeholder="חיפוש נחל או יישוב…" autocomplete="off">
 </header>
@@ -91,8 +91,9 @@ details{margin-top:6px}summary{cursor:pointer;font-size:14px;color:var(--g)}
 
  <h2><i>4</i>הפקה</h2>
  <button class="btn" id="eShp" disabled>הורדת SHP (פוליגון בלבד, ITM)</button>
- <button class="btn" id="eDxf" disabled>הורדת DXF לאוטוקאד (שכבת GVUL)</button>
- <div class="cap">DWG לא נוצר בדפדפן. DXF נפתח ישירות באוטוקאד ומשם Save As ל-DWG.</div>
+ <button class="btn" id="eDwg" disabled>הורדת DWG (שכבת GVUL)</button>
+ <button class="btn" id="eDxf" disabled>הורדת DXF</button>
+ <div class="cap">ה-DWG נשמר בפורמט AutoCAD 2000 ונפתח בכל גרסה חדשה יותר. ההמרה נעשית בדפדפן עם LibreDWG.</div>
  <div class="fld" style="margin-top:12px"><label>תרשים סביבה PDF</label>
   <div class="row">
    <select id="paper"><option value="a3">A3 לרוחב</option><option value="a4">A4 לרוחב</option></select>
@@ -251,7 +252,7 @@ const GF=new jsts.geom.GeometryFactory();const BP=jsts.operation.buffer.BufferPa
 function compute(){
  gBuf.clearLayers();RESULT=null;
  const dist=+$('buf').value;const ok=SEL.length&&dist>0;
- ['eShp','eDxf','ePdf'].forEach(id=>$(id).disabled=!ok);
+ ['eShp','eDwg','eDxf','ePdf'].forEach(id=>$(id).disabled=!ok);
  const L0=SEL.reduce((a,s)=>a+s.lines.reduce((b,c)=>b+lineLen(c),0),0);
  $('sLen').textContent=SEL.length?fmt(L0)+" מ'":'-';
  if(!ok){$('sArea').textContent='-';return}
@@ -298,13 +299,25 @@ function shpFiles(){
 $('eShp').onclick=async()=>{if(!RESULT)return;const f=shpFiles(),n=fname(),z=new JSZip();z.file(n+'.shp',f.shp);z.file(n+'.shx',f.shx);z.file(n+'.dbf',f.dbf);z.file(n+'.prj',PRJ);z.file(n+'.cpg','UTF-8');dl(await z.generateAsync({type:'blob'}),n+'.zip');msg('הקובץ ירד. פוליגון אחד, ITM, '+fmt(RESULT.area/1000,1)+' דונם')};
 
 /* ---------- export: DXF ---------- */
-$('eDxf').onclick=()=>{if(!RESULT)return;const L_=[];const w=(c,v)=>L_.push(c,v);
+function dxfText(){const L_=[];const w=(c,v)=>L_.push(c,v);
  w(0,'SECTION');w(2,'HEADER');w(9,'$ACADVER');w(1,'AC1009');w(9,'$INSBASE');w(10,'0.0');w(20,'0.0');w(30,'0.0');w(0,'ENDSEC');
- w(0,'SECTION');w(2,'TABLES');w(0,'TABLE');w(2,'LAYER');w(70,1);w(0,'LAYER');w(2,'GVUL');w(70,0);w(62,1);w(6,'CONTINUOUS');w(0,'ENDTAB');w(0,'ENDSEC');
+ w(0,'SECTION');w(2,'TABLES');w(0,'TABLE');w(2,'LTYPE');w(70,1);w(0,'LTYPE');w(2,'CONTINUOUS');w(70,0);w(3,'Solid line');w(72,65);w(73,0);w(40,'0.0');w(0,'ENDTAB');w(0,'TABLE');w(2,'LAYER');w(70,1);w(0,'LAYER');w(2,'GVUL');w(70,0);w(62,1);w(6,'CONTINUOUS');w(0,'ENDTAB');w(0,'ENDSEC');
  w(0,'SECTION');w(2,'ENTITIES');
  RESULT.rings.forEach(poly=>poly.forEach(r=>{w(0,'POLYLINE');w(8,'GVUL');w(66,1);w(70,1);w(10,'0.0');w(20,'0.0');w(30,'0.0');r.slice(0,-1).forEach(c=>{w(0,'VERTEX');w(8,'GVUL');w(10,c[0].toFixed(3));w(20,c[1].toFixed(3));w(30,'0.0')});w(0,'SEQEND');w(8,'GVUL')}));
- w(0,'ENDSEC');w(0,'EOF');
- dl(new Blob([L_.join('\r\n')+'\r\n'],{type:'application/dxf'}),fname()+'.dxf');msg('קובץ DXF ירד. הפוליגון בשכבת GVUL, קואורדינטות ITM')};
+ w(0,'ENDSEC');w(0,'EOF');return L_.join('\r\n')+'\r\n'}
+$('eDxf').onclick=()=>{if(!RESULT)return;dl(new Blob([dxfText()],{type:'application/dxf'}),fname()+'.dxf');msg('קובץ DXF ירד. הפוליגון בשכבת GVUL, קואורדינטות ITM')};
+let DWGMOD=null;
+$('eDwg').onclick=async()=>{if(!RESULT)return;busy('מכין קובץ DWG… בפעם הראשונה זה לוקח כמה שניות');
+ try{const m=await import('./lib/wasi/index.js');
+  if(!DWGMOD){const r=await fetch('lib/dxf2dwg.wasm');DWGMOD=await WebAssembly.compile(await r.arrayBuffer())}
+  const dir=new m.PreopenDirectory('/w',new Map([['in.dxf',new m.File(new TextEncoder().encode(dxfText()))]]));
+  const log=[];const fds=[new m.OpenFile(new m.File([])),m.ConsoleStdout.lineBuffered(t=>log.push(t)),m.ConsoleStdout.lineBuffered(t=>log.push(t)),dir];
+  const w=new m.WASI(['dxf2dwg','-y','--as','r2000','-o','/w/out.dwg','/w/in.dxf'],[],fds,{debug:false});
+  const inst=await WebAssembly.instantiate(DWGMOD,{wasi_snapshot_preview1:w.wasiImport});
+  try{w.start(inst)}catch(e){if(!(e instanceof m.WASIProcExit))throw e}
+  const f=dir.dir.contents.get('out.dwg');if(!f||!f.data||f.data.length<200||String.fromCharCode(...f.data.slice(0,6))!=='AC1015')throw new Error(log.slice(-2).join(' ')||'הקובץ לא נוצר');
+  dl(new Blob([f.data],{type:'application/acad'}),fname()+'.dwg');msg('קובץ DWG ירד (AutoCAD 2000). הפוליגון בשכבת GVUL, קואורדינטות ITM');
+ }catch(err){console.error(err);msg('יצירת DWG נכשלה. אפשר להוריד DXF ולשמור כ-DWG באוטוקאד. '+err.message,7000)}finally{busy(false)}};
 
 /* ---------- plans layer (declared works) ---------- */
 function plansDraw(){gPlans.clearLayers();PLANS.forEach(p=>p.rings.forEach(r=>{const ll=[];for(let i=0;i<r.length;i+=2)ll.push(toLL(r[i],r[i+1]));gPlans.addLayer(L.polyline(ll,{color:'#2E6BFF',weight:2,dashArray:'8 5',interactive:false}))}))}
